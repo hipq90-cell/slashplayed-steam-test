@@ -2,6 +2,16 @@ name: Build Slashplayed Steam left pad 1.06.001
 on:
   workflow_dispatch:
     inputs:
+      runner:
+        description: 'GitHub Actions macOS runner pool (switch if one pool is congested)'
+        required: false
+        type: choice
+        default: 'macos-26-intel'
+        options:
+          - 'macos-26-intel'
+          - 'macos-26'
+          - 'xcode-27'
+          - 'macos-15-intel'
       existing_bundle_id:
         description: 'Optional: exact existing app Bundle ID to also create an unsigned IPA; leave empty for the working kit install route'
         required: false
@@ -12,7 +22,7 @@ permissions:
   actions: read
 jobs:
   build:
-    runs-on: macos-26
+    runs-on: ${{ inputs.runner || 'macos-26-intel' }}
     timeout-minutes: 30
     steps:
       - name: Fetch pinned Slashplayed 1.6.1 source
@@ -108,6 +118,13 @@ jobs:
           EXISTING_BUNDLE_ID: ${{ inputs.existing_bundle_id }}
         run: |
           set -euo pipefail
+          if [[ -d /Applications/Xcode_27.1.app ]]; then
+            export DEVELOPER_DIR=/Applications/Xcode_27.1.app/Contents/Developer
+          elif [[ -d /Applications/Xcode_26.6.app ]]; then
+            export DEVELOPER_DIR=/Applications/Xcode_26.6.app/Contents/Developer
+          elif compgen -G "/Applications/Xcode_26*.app" >/dev/null; then
+            export DEVELOPER_DIR="$(ls -d /Applications/Xcode_26*.app | sort -V | tail -n1)/Contents/Developer"
+          fi
           bash scripts/check-tree.sh
           xcrun --sdk iphoneos --show-sdk-version > build/leftpad/SDK-VERSION.txt
           bash steam-bridge/build-macos.sh "$PWD/build/leftpad/base-kit.zip" "$EXISTING_BUNDLE_ID" 2>&1 | tee build/leftpad/BUILD.log
