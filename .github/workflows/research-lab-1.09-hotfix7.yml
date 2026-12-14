@@ -1,4 +1,4 @@
-name: Slashplayed Research Lab 1.09-hotfix7
+name: Slashplayed Research Lab 1.09
 on:
   workflow_dispatch:
     inputs:
